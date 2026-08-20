@@ -566,6 +566,26 @@ textarea {
   letter-spacing: 0;
 }
 
+.form .btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.form__error {
+  color: #8a1f1f;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.hp {
+  position: absolute;
+  left: -9999px;
+  opacity: 0;
+  height: 0;
+  width: 0;
+}
+
 .contact__thanks {
   font-size: 20px;
 }

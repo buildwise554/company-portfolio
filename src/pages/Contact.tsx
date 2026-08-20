@@ -1,11 +1,67 @@
 import { FormEvent, useState } from "react";
 
-export default function Contact() {
-  const [sent, setSent] = useState(false);
+const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+type Status = "idle" | "sending" | "sent" | "error";
+
+export default function Contact() {
+  const [status, setStatus] = useState<Status>("idle");
+  const [error, setError] = useState("");
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSent(true);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+
+    if (!ACCESS_KEY) {
+      setError("Form is not configured yet. Add VITE_WEB3FORMS_ACCESS_KEY.");
+      setStatus("error");
+      return;
+    }
+
+    if (String(data.get("botcheck") ?? "")) {
+      setStatus("sent");
+      return;
+    }
+
+    const needLabels: Record<string, string> = {
+      build: "Build something new",
+      improve: "Improve how we work",
+      modernize: "Modernize existing systems",
+      unsure: "Not sure yet",
+    };
+    const need = String(data.get("need") ?? "unsure");
+
+    setStatus("sending");
+    setError("");
+
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: ACCESS_KEY,
+          subject: "New Buildwise project inquiry",
+          from_name: "Buildwise site",
+          name: data.get("name"),
+          email: data.get("email"),
+          need: needLabels[need] ?? need,
+          message: data.get("problem"),
+        }),
+      });
+      const result = (await response.json()) as { success?: boolean; message?: string };
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Could not send the message.");
+      }
+      form.reset();
+      setStatus("sent");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the message.");
+      setStatus("error");
+    }
   }
 
   return (
@@ -19,7 +75,7 @@ export default function Contact() {
         </p>
       </header>
 
-      {sent ? (
+      {status === "sent" ? (
         <p className="contact__thanks" role="status">
           Thanks. We’ll get back to you shortly.
         </p>
@@ -46,8 +102,15 @@ export default function Contact() {
             The problem
             <textarea name="problem" rows={5} required placeholder="What are you trying to solve?" />
           </label>
-          <button className="btn btn--solid" type="submit">
-            Start a Project <span aria-hidden="true">→</span>
+          <input className="hp" type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+          {status === "error" && error ? (
+            <p className="form__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button className="btn btn--solid" type="submit" disabled={status === "sending"}>
+            {status === "sending" ? "Sending…" : "Start a Project"}{" "}
+            <span aria-hidden="true">→</span>
           </button>
         </form>
       )}
