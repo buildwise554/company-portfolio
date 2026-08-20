@@ -1,6 +1,8 @@
 import { FormEvent, useState } from "react";
 
-const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+const ACCESS_KEY =
+  import.meta.env.VITE_WEB3FORMS_ACCESS_KEY ||
+  "cd2305b9-dc2d-4b79-ad67-dae6bd76d0fb";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
